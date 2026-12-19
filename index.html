@@ -1,0 +1,429 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#ffffff">
+<title>FOOTBALL WORLD</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f3f6fa;color:#172033;font-family:Arial,sans-serif}
+header{background:white;padding:20px;border-bottom:1px solid #ddd}
+header h1{margin:0;color:#1765c1;font-size:25px}
+header p{margin:7px 0 0;color:#667085}
+nav{display:flex;overflow-x:auto;gap:7px;padding:10px;background:white;position:sticky;top:0;z-index:2}
+button{border:0;border-radius:8px;padding:12px;background:#1765c1;color:white;font-weight:bold;cursor:pointer}
+nav button{white-space:nowrap}
+button.secondary{background:#e6eef9;color:#18569c}
+button.red{background:#bd3434}
+main{max-width:850px;margin:auto;padding:14px}
+section{display:none}
+section.active{display:block}
+.card{background:white;border:1px solid #e1e6ed;border-radius:12px;padding:15px;margin-bottom:14px}
+h2{font-size:19px;margin:0 0 13px}
+h3{font-size:16px;margin:16px 0 8px}
+input,select{width:100%;padding:12px;margin:5px 0 10px;border:1px solid #cbd3df;border-radius:8px;font-size:15px;background:white}
+label{font-size:13px;color:#667085}
+.team,.match,.item{padding:11px 3px;border-bottom:1px solid #edf0f4}
+.match{display:flex;align-items:center;justify-content:space-between;gap:7px}
+.score{font-weight:bold;color:#1765c1;white-space:nowrap}
+.small{font-size:12px;color:#778397}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{padding:9px 5px;text-align:center;border-bottom:1px solid #e5e9ef}
+th{background:#edf3fa}
+td:first-child,th:first-child{text-align:center}
+.left{text-align:left}
+.actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:10px}
+.actions button{flex:1}
+.notice{background:#edf5ff;padding:11px;border-radius:8px;color:#285b91;font-size:13px}
+</style>
+</head>
+<body>
+<header>
+<h1>⚽ FOOTBALL WORLD</h1>
+<p>Tu universo. Tus equipos. Tus campeonatos.</p>
+</header>
+
+<nav>
+<button onclick="tab('equipos')">Equipos</button>
+<button onclick="tab('liga')">Ligas</button>
+<button onclick="tab('copa')">Copa</button>
+<button onclick="tab('grupos')">Torneos</button>
+<button onclick="tab('historial')">Historial</button>
+</nav>
+
+<main>
+<section id="equipos" class="active">
+<div class="card">
+<h2>➕ Crear equipo</h2>
+<label>Nombre del equipo</label>
+<input id="nombre" placeholder="Ejemplo: Real Madrid">
+<label>País</label>
+<input id="pais" placeholder="Ejemplo: España">
+<label>División</label>
+<select id="division">
+<option value="1">Primera división</option>
+<option value="2">Segunda división</option>
+<option value="3">Tercera división</option>
+</select>
+<button onclick="agregarEquipo()">Agregar equipo</button>
+</div>
+<div class="card">
+<h2>🏟️ Equipos registrados: <span id="cantidad">0</span></h2>
+<div id="listaEquipos"></div>
+</div>
+<div class="card">
+<h2>Divisiones</h2>
+<div id="resumenDivisiones"></div>
+</div>
+</section>
+
+<section id="liga">
+<div class="card">
+<h2>🏆 Campeonato de liga</h2>
+<label>Selecciona la división</label>
+<select id="ligaDivision">
+<option value="1">Primera división</option>
+<option value="2">Segunda división</option>
+<option value="3">Tercera división</option>
+</select>
+<div class="actions">
+<button onclick="crearLiga()">Crear calendario</button>
+<button class="secondary" onclick="jugarJornada()">Jugar jornada</button>
+</div>
+<div id="ligaContenido"></div>
+</div>
+</section>
+
+<section id="copa">
+<div class="card">
+<h2>🥇 Copa FOOTBALL WORLD</h2>
+<p class="small">Clasifica 16 equipos. Si hay una liga disputada, se utilizará su clasificación. Los demás puestos se completarán con otros equipos.</p>
+<button onclick="crearCopa()">Sortear los 16 clasificados</button>
+<div id="copaContenido"></div>
+</div>
+</section>
+
+<section id="grupos">
+<div class="card">
+<h2>🌎 Torneo de grupos</h2>
+<label>Cantidad de participantes</label>
+<select id="cantidadGrupos">
+<option value="8">8 equipos - 2 grupos</option>
+<option value="16">16 equipos - 4 grupos</option>
+</select>
+<button onclick="crearGrupos()">Sortear grupos</button>
+<div id="gruposContenido"></div>
+</div>
+<div class="card">
+<h2>⚔️ Finalísima</h2>
+<label>Primer equipo</label>
+<select id="finalA"></select>
+<label>Segundo equipo</label>
+<select id="finalB"></select>
+<button onclick="jugarFinal()">Jugar finalísima</button>
+<div id="finalContenido"></div>
+</div>
+</section>
+
+<section id="historial">
+<div class="card">
+<h2>📜 Historial de campeones</h2>
+<div id="historialContenido"></div>
+</div>
+<div class="card">
+<h2>💾 Copia de seguridad</h2>
+<p class="small">Descarga tus datos para conservarlos.</p>
+<button onclick="exportar()">Exportar datos</button>
+<label>Restaurar copia de seguridad</label>
+<input type="file" accept=".json" onchange="importar(event)">
+</div>
+</section>
+</main>
+
+<script>
+const KEY="football_world_v1";
+let db;
+try{
+db=JSON.parse(localStorage.getItem(KEY))||{};
+}catch(e){db={};}
+db.equipos=db.equipos||[];
+db.ligas=db.ligas||{};
+db.copa=db.copa||null;
+db.grupos=db.grupos||null;
+db.historial=db.historial||[];
+
+function guardar(){
+localStorage.setItem(KEY,JSON.stringify(db));
+dibujar();
+}
+function escapar(s){
+return String(s).replace(/[&<>"']/g,c=>({
+"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+}[c]));
+}
+function id(){
+return Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+}
+function equipo(x){return db.equipos.find(e=>e.id===x);}
+function mezclar(a){
+let b=[...a];
+for(let i=b.length-1;i>0;i--){
+let j=Math.floor(Math.random()*(i+1));
+[b[i],b[j]]=[b[j],b[i]];
+}
+return b;
+}
+function gol(){return Math.floor(Math.random()*6);}
+function tab(nombre){
+document.querySelectorAll("main section").forEach(x=>x.classList.remove("active"));
+document.getElementById(nombre).classList.add("active");
+dibujar();
+}
+function agregarEquipo(){
+let n=document.getElementById("nombre").value.trim();
+let p=document.getElementById("pais").value.trim();
+let d=Number(document.getElementById("division").value);
+if(!n)return alert("Escribe el nombre del equipo.");
+if(db.equipos.some(e=>e.nombre.toLowerCase()===n.toLowerCase()))return alert("Ese equipo ya existe.");
+db.equipos.push({id:id(),nombre:n,pais:p,division:d});
+document.getElementById("nombre").value="";
+document.getElementById("pais").value="";
+guardar();
+}
+function eliminarEquipo(x){
+if(!confirm("¿Eliminar este equipo?"))return;
+db.equipos=db.equipos.filter(e=>e.id!==x);
+Object.values(db.ligas).forEach(l=>{
+l.partidos=l.partidos.filter(m=>m.a!==x&&m.b!==x);
+});
+if(db.copa)db.copa.partidos=db.copa.partidos.filter(m=>m.a!==x&&m.b!==x);
+if(db.grupos)db.grupos=null;
+guardar();
+}
+function tabla(equipos,partidos){
+let r=equipos.map(e=>({
+id:e.id,nombre:e.nombre,pj:0,pg:0,pe:0,pp:0,gf:0,gc:0,pts:0
+}));
+partidos.filter(m=>m.jugado).forEach(m=>{
+let a=r.find(x=>x.id===m.a),b=r.find(x=>x.id===m.b);
+if(!a||!b)return;
+a.pj++;b.pj++;
+a.gf+=m.ga;a.gc+=m.gb;
+b.gf+=m.gb;b.gc+=m.ga;
+if(m.ga>m.gb){a.pg++;b.pp++;a.pts+=3;}
+else if(m.ga<m.gb){b.pg++;a.pp++;b.pts+=3;}
+else{a.pe++;b.pe++;a.pts++;b.pts++;}
+});
+return r.sort((a,b)=>b.pts-a.pts||
+(b.gf-b.gc)-(a.gf-a.gc)||b.gf-a.gf||
+a.nombre.localeCompare(b.nombre));
+}
+function calendario(equipos){
+let ts=equipos.map(e=>e.id);
+if(ts.length%2)ts.push(null);
+let jornadas=[],n=ts.length;
+for(let r=0;r<n-1;r++){
+let partidos=[];
+for(let i=0;i<n/2;i++){
+let a=ts[i],b=ts[n-1-i];
+if(a&&b)partidos.push({a,b,jugado:false});
+}
+jornadas.push(partidos);
+ts=[ts[0],ts[n-1],...ts.slice(1,n-1)];
+}
+return jornadas;
+}
+function crearLiga(){
+let d=Number(document.getElementById("ligaDivision").value);
+let es=db.equipos.filter(e=>e.division===d);
+if(es.length<2)return alert("Necesitas al menos dos equipos en esta división.");
+db.ligas[d]={jornadas:calendario(es),actual:0};
+guardar();
+}
+function jugarJornada(){
+let d=Number(document.getElementById("ligaDivision").value);
+let l=db.ligas[d];
+if(!l)return alert("Primero crea el calendario.");
+if(l.actual>=l.jornadas.length)return alert("¡La liga ha terminado!");
+l.jornadas[l.actual].forEach(m=>{
+m.ga=gol();m.gb=gol();m.jugado=true;
+});
+l.actual++;
+guardar();
+}
+function crearCopa(){
+if(db.equipos.length<16)return alert("Necesitas registrar al menos 16 equipos.");
+let orden=[];
+[1,2,3].forEach(d=>{
+let es=db.equipos.filter(e=>e.division===d);
+let l=db.ligas[d];
+if(l){
+let partidos=l.jornadas.flat();
+orden.push(...tabla(es,partidos).map(r=>equipo(r.id)));
+}else orden.push(...mezclar(es));
+});
+orden=orden.filter(Boolean);
+let seleccion=orden.slice(0,16);
+if(seleccion.length<16)return alert("No hay 16 equipos disponibles.");
+db.copa={ronda:"Octavos de final",partidos:parejas(mezclar(seleccion))};
+guardar();
+}
+function parejas(es){
+let p=[];
+for(let i=0;i<es.length;i+=2)p.push({a:es[i].id,b:es[i+1].id,jugado:false});
+return p;
+}
+function jugarCopa(){
+let c=db.copa;
+if(!c||c.partidos.some(m=>m.jugado))return;
+c.partidos.forEach(m=>{
+m.ga=gol();m.gb=gol();
+if(m.ga===m.gb)m.ga++;
+m.ganador=m.ga>m.gb?m.a:m.b;
+m.jugado=true;
+});
+guardar();
+}
+function siguienteCopa(){
+let c=db.copa;
+if(!c||!c.partidos.every(m=>m.jugado))return;
+let ganadores=c.partidos.map(m=>equipo(m.ganador)).filter(Boolean);
+if(ganadores.length===1){
+db.historial.unshift({nombre:ganadores[0].nombre,torneo:"Copa FOOTBALL WORLD"});
+db.copa=null;
+guardar();
+return;
+}
+c.partidos=parejas(mezclar(ganadores));
+c.ronda=ganadores.length===8?"Cuartos de final":
+ganadores.length===4?"Semifinales":"Final";
+guardar();
+}
+function crearGrupos(){
+let n=Number(document.getElementById("cantidadGrupos").value);
+if(db.equipos.length<n)return alert("No tienes suficientes equipos.");
+let es=mezclar(db.equipos).slice(0,n);
+let total=n/4;
+db.grupos=Array.from({length:total},(_,i)=>({
+nombre:"Grupo "+String.fromCharCode(65+i),
+equipos:es.slice(i*4,i*4+4).map(e=>e.id),
+jugado:false
+}));
+guardar();
+}
+function jugarGrupos(){
+if(!db.grupos)return;
+db.grupos.forEach(g=>{
+let es=g.equipos.map(equipo).filter(Boolean);
+let ps=[];
+for(let i=0;i<es.length;i++)for(let j=i+1;j<es.length;j++){
+ps.push({a:es[i].id,b:es[j].id,ga:gol(),gb:gol(),jugado:true});
+}
+g.clasificacion=tabla(es,ps).slice(0,2).map(r=>r.id);
+g.partidos=ps;
+g.jugado=true;
+});
+guardar();
+}
+function jugarFinal(){
+let a=document.getElementById("finalA").value;
+let b=document.getElementById("finalB").value;
+if(!a||!b||a===b)return alert("Selecciona dos equipos diferentes.");
+let x=gol(),y=gol();
+if(x===y)x++;
+let ganador=x>y?a:b;
+let perdedor=x>y?b:a;
+db.historial.unshift({nombre:equipo(ganador).nombre,torneo:"Finalísima"});
+document.getElementById("finalContenido").innerHTML=
+"<h3>"+escapar(equipo(a).nombre)+" "+x+" - "+y+" "+escapar(equipo(b).nombre)+"</h3><b>🏆 Campeón: "+escapar(equipo(ganador).nombre)+"</b>";
+guardar();
+}
+function dibujar(){
+document.getElementById("cantidad").textContent=db.equipos.length;
+document.getElementById("listaEquipos").innerHTML=db.equipos.map(e=>
+'<div class="team"><b>⚽ '+escapar(e.nombre)+'</b><br><span class="small">'+escapar(e.pais||"Sin país")+' · División '+e.division+'</span><br><button class="red" onclick="eliminarEquipo(\''+e.id+'\')">Eliminar</button></div>'
+).join("")||"Todavía no hay equipos.";
+document.getElementById("resumenDivisiones").innerHTML=[1,2,3].map(d=>
+"División "+d+": <b>"+db.equipos.filter(e=>e.division===d).length+" equipos</b>"
+).join("<br><br>");
+mostrarLiga();
+mostrarCopa();
+mostrarGrupos();
+document.getElementById("historialContenido").innerHTML=db.historial.map(h=>
+'<div class="item">🏆 <b>'+escapar(h.nombre)+'</b><br><span class="small">'+escapar(h.torneo)+'</span></div>'
+).join("")||"Todavía no hay campeones.";
+let opciones=db.equipos.map(e=>'<option value="'+e.id+'">'+escapar(e.nombre)+'</option>').join("");
+document.getElementById("finalA").innerHTML=opciones;
+document.getElementById("finalB").innerHTML=opciones;
+}
+function mostrarLiga(){
+let d=Number(document.getElementById("ligaDivision").value);
+let l=db.ligas[d],es=db.equipos.filter(e=>e.division===d);
+let box=document.getElementById("ligaContenido");
+if(!l){box.innerHTML="<p class='small'>Todavía no hay calendario. Crea uno para comenzar.</p>";return;}
+let ps=l.jornadas.flat();
+let r=tabla(es,ps);
+let html="<p class='notice'>Jornada "+l.actual+" de "+l.jornadas.length+"</p>";
+html+="<h3>Clasificación</h3><div style='overflow-x:auto'><table><tr><th>#</th><th class='left'>Equipo</th><th>PJ</th><th>PG</th><th>PE</th><th>PP</th><th>GF</th><th>GC</th><th>PTS</th></tr>";
+r.forEach((x,i)=>html+="<tr><td>"+(i+1)+"</td><td class='left'>"+escapar(x.nombre)+"</td><td>"+x.pj+"</td><td>"+x.pg+"</td><td>"+x.pe+"</td><td>"+x.pp+"</td><td>"+x.gf+"</td><td>"+x.gc+"</td><td><b>"+x.pts+"</b></td></tr>");
+html+="</table></div><h3>Resultados</h3>";
+l.jornadas.forEach((j,i)=>{
+html+="<p><b>Jornada "+(i+1)+"</b></p>";
+j.forEach(m=>html+='<div class="match">'+escapar(equipo(m.a)?.nombre||"?")+' <span class="score">'+(m.jugado?m.ga+" - "+m.gb:"VS")+'</span> '+escapar(equipo(m.b)?.nombre||"?")+'</div>');
+});
+box.innerHTML=html;
+}
+function mostrarCopa(){
+let c=db.copa,box=document.getElementById("copaContenido");
+if(!c){box.innerHTML="<p class='small'>Todavía no has sorteado la copa.</p>";return;}
+let html="<h3>"+c.ronda+"</h3>";
+c.partidos.forEach(m=>{
+html+='<div class="match">'+escapar(equipo(m.a)?.nombre||"?")+' <span class="score">'+(m.jugado?m.ga+" - "+m.gb:"VS")+'</span> '+escapar(equipo(m.b)?.nombre||"?")+'</div>';
+});
+if(!c.partidos.every(m=>m.jugado))html+='<button onclick="jugarCopa()">Simular partidos</button>';
+else html+='<button onclick="siguienteCopa()">Continuar torneo</button>';
+box.innerHTML=html;
+}
+function mostrarGrupos(){
+let box=document.getElementById("gruposContenido");
+if(!db.grupos){box.innerHTML="<p class='small'>Todavía no hay grupos creados.</p>";return;}
+let html="";
+db.grupos.forEach(g=>{
+html+="<h3>"+g.nombre+"</h3>";
+g.equipos.forEach(id=>html+='<div class="item">⚽ '+escapar(equipo(id)?.nombre||"?")+'</div>');
+if(g.jugado){
+html+="<h4>Clasificación</h4>";
+g.clasificacion.forEach((id,i)=>html+='<div class="item">'+(i+1)+". "+escapar(equipo(id)?.nombre||"?")+' <span class="small">Clasificado</span></div>');
+g.partidos.forEach(m=>html+='<div class="match">'+escapar(equipo(m.a)?.nombre||"?")+' <span class="score">'+m.ga+" - "+m.gb+'</span> '+escapar(equipo(m.b)?.nombre||"?")+'</div>');
+}
+});
+if(!db.grupos[0].jugado)html+='<button onclick="jugarGrupos()">Simular fase de grupos</button>';
+else html+='<p class="notice">Los dos mejores de cada grupo han clasificado.</p>';
+box.innerHTML=html;
+}
+function exportar(){
+let blob=new Blob([JSON.stringify(db)],{type:"application/json"});
+let a=document.createElement("a");
+a.href=URL.createObjectURL(blob);
+a.download="football-world-datos.json";
+a.click();
+URL.revokeObjectURL(a.href);
+}
+function importar(ev){
+let f=ev.target.files[0];if(!f)return;
+let reader=new FileReader();
+reader.onload=()=>{
+try{
+let d=JSON.parse(reader.result);
+if(!Array.isArray(d.equipos))throw Error();
+db=d;guardar();alert("Datos restaurados correctamente.");
+}catch(e){alert("El archivo no es válido.");}
+};
+reader.readAsText(f);
+}
+dibujar();
+</script>
+</body>
+</html>
